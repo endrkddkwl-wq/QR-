@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>화장실 신고 시스템 — 데모</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F0EDE8;
+    --surface: #FAFAF7;
+    --ink: #1A1A18;
+    --ink-light: #6B6B60;
+    --accent: #2B5CE6;
+    --accent-light: #EBF0FF;
+    --red: #E63946;
+    --red-light: #FFEEF0;
+    --yellow: #F4A261;
+    --yellow-light: #FFF4E8;
+    --green: #2A9D8F;
+    --green-light: #E8FAF8;
+    --border: #D8D4CC;
+    --shadow: 0 2px 16px rgba(26,26,24,0.08);
+    --shadow-lg: 0 8px 40px rgba(26,26,24,0.14);
+    --radius: 16px;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Noto Sans KR', sans-serif;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+  }
+
+  /* ── NAV ── */
+  nav {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+  nav button {
+    flex: 1;
+    padding: 10px 8px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-light);
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  nav button.active {
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+  }
+  nav button:hover:not(.active) {
+    background: var(--accent-light);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* ── PAGES ── */
+  .page { display: none; width: 100%; max-width: 480px; animation: fadeUp 0.3s ease; }
+  .page.active { display: block; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 24px;
+    box-shadow: var(--shadow);
+  }
+
+  /* ── HEADER CHIP ── */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+    font-family: var(--mono);
+    letter-spacing: 0.06em;
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 16px;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 900;
+    line-height: 1.3;
+    margin-bottom: 6px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--ink-light);
+    margin-bottom: 24px;
+    line-height: 1.6;
+  }
+
+  /* ── LOCATION BADGE ── */
+  .location-badge {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 24px;
+  }
+  .location-badge .loc-icon {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .location-badge .loc-info { flex: 1; }
+  .location-badge .loc-name { font-size: 14px; font-weight: 700; }
+  .location-badge .loc-id {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--ink-light);
+    margin-top: 2px;
+  }
+
+  /* ── REPORT BUTTONS ── */
+  .report-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-light);
+    font-family: var(--mono);
+    margin-bottom: 12px;
+  }
+  .report-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .report-btn {
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    padding: 16px 12px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.18s;
+    font-family: var(--sans);
+  }
+  .report-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .report-btn.selected { border-color: var(--accent); background: var(--accent-light); }
+  .report-btn.selected.danger { border-color: var(--red); background: var(--red-light); }
+  .report-btn .btn-icon { font-size: 28px; margin-bottom: 8px; }
+  .report-btn .btn-label { font-size: 14px; font-weight: 700; display: block; }
+  .report-btn .btn-desc { font-size: 11px; color: var(--ink-light); margin-top: 3px; display: block; }
+
+  /* ── TEXTAREA ── */
+  .detail-section { margin-bottom: 20px; }
+  .detail-section label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-light);
+    font-family: var(--mono);
+    margin-bottom: 8px;
+  }
+  textarea {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--ink);
+    padding: 12px 14px;
+    resize: none;
+    height: 80px;
+    outline: none;
+    transition: border-color 0.18s;
+  }
+  textarea:focus { border-color: var(--accent); }
+  textarea::placeholder { color: var(--ink-light); }
+
+  /* ── SUBMIT BUTTON ── */
+  .submit-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--ink);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .submit-btn:hover { background: var(--accent); transform: translateY(-1px); box-shadow: var(--shadow); }
+  .submit-btn:disabled { background: var(--border); cursor: not-allowed; transform: none; }
+
+  /* ── SUCCESS PAGE ── */
+  .success-icon {
+    width: 72px; height: 72px;
+    background: var(--green);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px;
+    margin: 0 auto 20px;
+    animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  @keyframes pop {
+    from { transform: scale(0); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+  .success-card { text-align: center; }
+  .success-card h1 { font-size: 24px; margin-bottom: 8px; }
+  .success-card .subtitle { margin-bottom: 28px; }
+
+  .receipt {
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: left;
+    margin-bottom: 24px;
+  }
+  .receipt-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .receipt-row:last-child { border-bottom: none; }
+  .receipt-row .r-label { color: var(--ink-light); font-family: var(--mono); font-size: 11px; text-transform: uppercase; }
+  .receipt-row .r-value { font-weight: 700; }
+
+  .back-btn {
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    color: var(--ink);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .back-btn:hover { background: var(--bg); }
+
+  /* ── DASHBOARD ── */
+  .dash-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .dash-header h1 { font-size: 20px; }
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-family: var(--mono);
+    font-weight: 500;
+    color: var(--green);
+    background: var(--green-light);
+    padding: 5px 10px;
+    border-radius: 999px;
+  }
+  .live-dot {
+    width: 7px; height: 7px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 1.4s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  /* STATS */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 12px;
+    text-align: center;
+  }
+  .stat-card .s-num {
+    font-size: 28px;
+    font-weight: 900;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-card .s-label {
+    font-size: 11px;
+    color: var(--ink-light);
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .stat-card.red .s-num { color: var(--red); }
+  .stat-card.yellow .s-num { color: var(--yellow); }
+  .stat-card.green .s-num { color: var(--green); }
+
+  /* REPORTS LIST */
+  .section-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-light);
+    font-family: var(--mono);
+    margin-bottom: 12px;
+  }
+  .report-item {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    transition: all 0.18s;
+    cursor: pointer;
+  }
+  .report-item:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+  .report-item.resolved { opacity: 0.5; }
+  .type-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    margin-top: 5px;
+    flex-shrink: 0;
+  }
+  .dot-red { background: var(--red); }
+  .dot-yellow { background: var(--yellow); }
+  .dot-blue { background: var(--accent); }
+  .dot-green { background: var(--green); }
+
+  .report-item .ri-body { flex: 1; }
+  .ri-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .ri-type { font-size: 14px; font-weight: 700; }
+  .ri-time {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--ink-light);
+  }
+  .ri-loc { font-size: 12px; color: var(--ink-light); margin-bottom: 6px; }
+  .status-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: var(--mono);
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+  .tag-pending { background: var(--red-light); color: var(--red); }
+  .tag-inprogress { background: var(--yellow-light); color: #C07820; }
+  .tag-done { background: var(--green-light); color: var(--green); }
+
+  .resolve-btn {
+    padding: 6px 12px;
+    background: var(--green-light);
+    color: var(--green);
+    border: 1px solid var(--green);
+    border-radius: 8px;
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s;
+    flex-shrink: 0;
+    align-self: center;
+  }
+  .resolve-btn:hover { background: var(--green); color: #fff; }
+
+  /* QR PAGE */
+  .qr-section { text-align: center; }
+  .qr-wrap {
+    display: inline-block;
+    background: #fff;
+    border: 3px solid var(--ink);
+    border-radius: 16px;
+    padding: 20px;
+    margin: 20px 0;
+  }
+  .qr-wrap img { display: block; width: 180px; height: 180px; }
+  .qr-caption {
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--ink-light);
+    margin-top: 8px;
+  }
+  .url-box {
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    word-break: break-all;
+    margin-bottom: 16px;
+  }
+  .copy-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s;
+    margin-bottom: 10px;
+  }
+  .copy-btn:hover { background: #1A4ACC; }
+
+  .deploy-steps {
+    text-align: left;
+    margin-top: 24px;
+  }
+  .step {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .step-num {
+    width: 28px; height: 28px;
+    background: var(--ink);
+    color: #fff;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .step-body { flex: 1; }
+  .step-title { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+  .step-desc { font-size: 12px; color: var(--ink-light); line-height: 1.5; }
+  .step-link {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--accent);
+    text-decoration: none;
+    background: var(--accent-light);
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .step-link:hover { text-decoration: underline; }
+
+  /* FOOTER */
+  .footer-note {
+    margin-top: 32px;
+    text-align: center;
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--ink-light);
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <button class="active" onclick="showPage('report')">📱 시민 신고</button>
+  <button onclick="showPage('dashboard')">📊 관리자</button>
+  <button onclick="showPage('qr')">🔗 배포 방법</button>
+</nav>
+
+<!-- ════ PAGE 1: 시민 신고 ════ -->
+<div class="page active" id="page-report">
+  <div class="card" id="report-form-card">
+    <div class="chip">🚻 실시간 신고</div>
+
+    <div class="location-badge">
+      <div class="loc-icon">🗺️</div>
+      <div class="loc-info">
+        <div class="loc-name">서울 강남역 2번 출구 화장실</div>
+        <div class="loc-id">ID: GN-2EXIT-W-03 · 여성 3번 칸</div>
+      </div>
+    </div>
+
+    <div class="report-label">불편 유형 선택</div>
+    <div class="report-grid">
+      <button class="report-btn" onclick="selectType(this, '휴지 없음', false)">
+        <div class="btn-icon">🧻</div>
+        <span class="btn-label">휴지 없음</span>
+        <span class="btn-desc">화장지 소진</span>
+      </button>
+      <button class="report-btn" onclick="selectType(this, '오염·청소 필요', true)">
+        <div class="btn-icon">🚫</div>
+        <span class="btn-label">오염</span>
+        <span class="btn-desc">청소 필요</span>
+      </button>
+      <button class="report-btn" onclick="selectType(this, '시설 고장', false)">
+        <div class="btn-icon">🔧</div>
+        <span class="btn-label">시설 고장</span>
+        <span class="btn-desc">변기·수도 등</span>
+      </button>
+      <button class="report-btn" onclick="selectType(this, '기타', false)">
+        <div class="btn-icon">💬</div>
+        <span class="btn-label">기타</span>
+        <span class="btn-desc">직접 입력</span>
+      </button>
+    </div>
+
+    <div class="detail-section">
+      <label>추가 설명 (선택)</label>
+      <textarea id="detail-input" placeholder="예) 비누도 없어요 / 변기 물이 안 내려가요"></textarea>
+    </div>
+
+    <button class="submit-btn" id="submit-btn" disabled onclick="submitReport()">
+      유형을 선택해 주세요
+    </button>
+  </div>
+</div>
+
+<!-- ════ PAGE 2: 관리자 대시보드 ════ -->
+<div class="page" id="page-dashboard">
+  <div class="dash-header">
+    <div>
+      <div class="chip">📊 관리자 대시보드</div>
+      <h1>신고 현황</h1>
+    </div>
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      LIVE
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card red">
+      <div class="s-num" id="stat-pending">3</div>
+      <div class="s-label">대기중</div>
+    </div>
+    <div class="stat-card yellow">
+      <div class="s-num">1</div>
+      <div class="s-label">처리중</div>
+    </div>
+    <div class="stat-card green">
+      <div class="s-num" id="stat-done">12</div>
+      <div class="s-label">오늘 완료</div>
+    </div>
+  </div>
+
+  <div class="section-title">신규 신고 목록</div>
+
+  <div id="report-list">
+    <div class="report-item" id="ri-1">
+      <div class="type-dot dot-red"></div>
+      <div class="ri-body">
+        <div class="ri-top">
+          <span class="ri-type">🚫 오염·청소 필요</span>
+          <span class="ri-time">방금 전</span>
+        </div>
+        <div class="ri-loc">강남역 2번 출구 · 여성 3번 칸</div>
+        <span class="status-tag tag-pending">● 대기중</span>
+      </div>
+      <button class="resolve-btn" onclick="resolveItem('ri-1')">완료</button>
+    </div>
+
+    <div class="report-item" id="ri-2">
+      <div class="type-dot dot-yellow"></div>
+      <div class="ri-body">
+        <div class="ri-top">
+          <span class="ri-type">🧻 휴지 없음</span>
+          <span class="ri-time">8분 전</span>
+        </div>
+        <div class="ri-loc">한강공원 잠원지구 · 남성 1번 칸</div>
+        <span class="status-tag tag-inprogress">● 처리중</span>
+      </div>
+      <button class="resolve-btn" onclick="resolveItem('ri-2')">완료</button>
+    </div>
+
+    <div class="report-item" id="ri-3">
+      <div class="type-dot dot-blue"></div>
+      <div class="ri-body">
+        <div class="ri-top">
+          <span class="ri-type">🔧 시설 고장</span>
+          <span class="ri-time">22분 전</span>
+        </div>
+        <div class="ri-loc">선릉역 3번 출구 · 남성 2번 칸</div>
+        <span class="status-tag tag-pending">● 대기중</span>
+      </div>
+      <button class="resolve-btn" onclick="resolveItem('ri-3')">완료</button>
+    </div>
+
+    <div class="report-item" id="ri-4">
+      <div class="type-dot dot-green"></div>
+      <div class="ri-body">
+        <div class="ri-top">
+          <span class="ri-type">🧻 휴지 없음</span>
+          <span class="ri-time">41분 전</span>
+        </div>
+        <div class="ri-loc">강남역 11번 출구 · 여성 2번 칸</div>
+        <span class="status-tag tag-pending">● 대기중</span>
+      </div>
+      <button class="resolve-btn" onclick="resolveItem('ri-4')">완료</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ PAGE 3: 배포 방법 ════ -->
+<div class="page" id="page-qr">
+  <div class="card qr-section">
+    <div class="chip">🔗 배포 가이드</div>
+    <h1>무료로 웹사이트<br>올리는 방법</h1>
+    <p class="subtitle">GitHub Pages를 이용하면 완전 무료로<br>이 페이지를 인터넷에 올릴 수 있어요.</p>
+
+    <div class="qr-wrap">
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://github.com/new&color=1A1A18&bgcolor=FFFFFF" alt="QR코드 예시">
+    </div>
+    <div class="qr-caption">← QR 스캔 시 신고 페이지로 이동하는 방식</div>
+
+    <div class="deploy-steps">
+      <div class="section-title" style="margin-top:8px">배포 순서 (총 15분)</div>
+
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <div class="step-title">GitHub 무료 계정 만들기</div>
+          <div class="step-desc">이메일만 있으면 바로 가입 가능해요.</div>
+          <a class="step-link" href="https://github.com" target="_blank">→ github.com</a>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <div class="step-title">새 저장소(Repository) 만들기</div>
+          <div class="step-desc">이름은 <b>qr-restroom</b> 으로 설정하고,<br>Public 선택 후 Create.</div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <div class="step-title">index.html 파일 업로드</div>
+          <div class="step-desc">다운받은 파일을 드래그앤드롭으로<br>올리고 Commit changes 클릭.</div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <div class="step-title">GitHub Pages 활성화</div>
+          <div class="step-desc">Settings → Pages → Branch: main → Save<br>1분 후 주소 자동 생성!</div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-body">
+          <div class="step-title">QR코드 생성</div>
+          <div class="step-desc">만들어진 주소로 QR코드 무료 생성 후 출력!</div>
+          <a class="step-link" href="https://qr-code-generator.com" target="_blank">→ qr-code-generator.com</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="url-box" id="demo-url">완성 후 주소 예시:<br>https://내아이디.github.io/qr-restroom/</div>
+    <button class="copy-btn" onclick="copyUrl()">📋 예시 주소 복사하기</button>
+  </div>
+</div>
+
+<!-- SUCCESS PAGE (hidden) -->
+<div class="page" id="page-success">
+  <div class="card success-card">
+    <div class="success-icon">✓</div>
+    <h1>신고가 접수됐어요!</h1>
+    <p class="subtitle">담당 관리자에게 알림이 전송됐습니다.<br>최대한 빠르게 처리할게요.</p>
+
+    <div class="receipt">
+      <div class="receipt-row">
+        <span class="r-label">신고 유형</span>
+        <span class="r-value" id="r-type">—</span>
+      </div>
+      <div class="receipt-row">
+        <span class="r-label">장소</span>
+        <span class="r-value">강남역 2번 출구 · 여성 3번 칸</span>
+      </div>
+      <div class="receipt-row">
+        <span class="r-label">접수 번호</span>
+        <span class="r-value" style="font-family:var(--mono)" id="r-id">—</span>
+      </div>
+      <div class="receipt-row">
+        <span class="r-label">접수 시각</span>
+        <span class="r-value" style="font-family:var(--mono)" id="r-time">—</span>
+      </div>
+    </div>
+
+    <button class="back-btn" onclick="resetForm()">← 다른 불편 신고하기</button>
+  </div>
+</div>
+
+<div class="footer-note">데모 버전 · 실제 DB 미연동 · 정책마켓 수행평가용</div>
+
+<script>
+let selectedType = null;
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+
+  if (name === 'report') {
+    document.getElementById('page-report').classList.add('active');
+    document.querySelectorAll('nav button')[0].classList.add('active');
+  } else if (name === 'dashboard') {
+    document.getElementById('page-dashboard').classList.add('active');
+    document.querySelectorAll('nav button')[1].classList.add('active');
+  } else if (name === 'qr') {
+    document.getElementById('page-qr').classList.add('active');
+    document.querySelectorAll('nav button')[2].classList.add('active');
+  } else if (name === 'success') {
+    document.getElementById('page-success').classList.add('active');
+    document.querySelectorAll('nav button')[0].classList.add('active');
+  }
+}
+
+function selectType(btn, type, isDanger) {
+  document.querySelectorAll('.report-btn').forEach(b => {
+    b.classList.remove('selected', 'danger');
+  });
+  btn.classList.add('selected');
+  if (isDanger) btn.classList.add('danger');
+  selectedType = type;
+
+  const submitBtn = document.getElementById('submit-btn');
+  submitBtn.disabled = false;
+  submitBtn.textContent = `"${type}" 신고 접수하기 →`;
+}
+
+function submitReport() {
+  const now = new Date();
+  const timeStr = now.getHours().toString().padStart(2,'0') + ':' +
+                  now.getMinutes().toString().padStart(2,'0');
+  const id = 'RPT-' + Math.random().toString(36).substr(2,6).toUpperCase();
+
+  document.getElementById('r-type').textContent = selectedType;
+  document.getElementById('r-id').textContent = id;
+  document.getElementById('r-time').textContent = timeStr;
+
+  showPage('success');
+
+  // 대시보드에 신고 추가
+  addToDashboard(selectedType, id);
+}
+
+function addToDashboard(type, id) {
+  const icons = { '휴지 없음': '🧻', '오염·청소 필요': '🚫', '시설 고장': '🔧', '기타': '💬' };
+  const dots = { '휴지 없음': 'dot-yellow', '오염·청소 필요': 'dot-red', '시설 고장': 'dot-blue', '기타': 'dot-green' };
+  const icon = icons[type] || '💬';
+  const dot = dots[type] || 'dot-green';
+
+  const list = document.getElementById('report-list');
+  const newItem = document.createElement('div');
+  newItem.className = 'report-item';
+  newItem.id = 'ri-new-' + id;
+  newItem.innerHTML = `
+    <div class="type-dot ${dot}"></div>
+    <div class="ri-body">
+      <div class="ri-top">
+        <span class="ri-type">${icon} ${type}</span>
+        <span class="ri-time">방금 전</span>
+      </div>
+      <div class="ri-loc">강남역 2번 출구 · 여성 3번 칸</div>
+      <span class="status-tag tag-pending">● 대기중</span>
+    </div>
+    <button class="resolve-btn" onclick="resolveItem('ri-new-${id}')">완료</button>
+  `;
+  list.insertBefore(newItem, list.firstChild);
+
+  const pending = document.getElementById('stat-pending');
+  pending.textContent = parseInt(pending.textContent) + 1;
+}
+
+function resolveItem(id) {
+  const item = document.getElementById(id);
+  if (!item) return;
+  item.classList.add('resolved');
+  const tag = item.querySelector('.status-tag');
+  tag.className = 'status-tag tag-done';
+  tag.textContent = '✓ 처리완료';
+  item.querySelector('.resolve-btn').remove();
+
+  const pending = document.getElementById('stat-pending');
+  const curr = parseInt(pending.textContent);
+  if (curr > 0) pending.textContent = curr - 1;
+  const done = document.getElementById('stat-done');
+  done.textContent = parseInt(done.textContent) + 1;
+}
+
+function resetForm() {
+  selectedType = null;
+  document.querySelectorAll('.report-btn').forEach(b => b.classList.remove('selected','danger'));
+  document.getElementById('detail-input').value = '';
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.textContent = '유형을 선택해 주세요';
+  showPage('report');
+}
+
+function copyUrl() {
+  navigator.clipboard.writeText('https://내아이디.github.io/qr-restroom/').then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = '✓ 복사됐어요!';
+    setTimeout(() => btn.textContent = '📋 예시 주소 복사하기', 2000);
+  });
+}
+</script>
+</body>
+</html>
